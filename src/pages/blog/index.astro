@@ -2,10 +2,34 @@
 import BlogLayout from "../../layouts/BlogLayout.astro";
 import { getBlogs } from "../../lib/microcms";
 
-const blogs = await getBlogs();
+let blogs = [];
+try {
+  blogs = await getBlogs();
+} catch {
+  blogs = [];
+}
 
-const formatDate = (date: string) =>
-  new Intl.DateTimeFormat("ja-JP", {
+const localPosts = [
+  {
+    href: "/blog/velora-localization-en",
+    title: "Localizing a Skincare Label for Japan: VELORA Botanical Barrier Cream",
+    publishedAt: "2026-11-28",
+    category: "Localization",
+    image: "/images/velora/package-en.png",
+    locale: "en-US",
+  },
+  {
+    href: "/blog/velora-localization",
+    title: "英語版から日本語版へ。VELORA Botanical Barrier Cream のローカライズ",
+    publishedAt: "2026-11-28",
+    category: "Localization",
+    image: "/images/velora/package-ja.png",
+    locale: "ja-JP",
+  },
+];
+
+const formatDate = (date: string, locale = "ja-JP") =>
+  new Intl.DateTimeFormat(locale, {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -20,10 +44,24 @@ const formatDate = (date: string) =>
   </header>
 
   {
-    blogs.length === 0 ? (
+    localPosts.length + blogs.length === 0 ? (
       <p class="empty-message">記事を準備中です。</p>
     ) : (
       <div class="post-grid">
+        {localPosts.map((post) => (
+          <article class="post-card">
+            <a href={post.href}>
+              <img src={post.image} alt="" width="1280" height="720" />
+              <div class="post-card-body">
+                <div class="post-meta">
+                  <time datetime={post.publishedAt}>{formatDate(post.publishedAt, post.locale)}</time>
+                  <span>{post.category}</span>
+                </div>
+                <h2>{post.title}</h2>
+              </div>
+            </a>
+          </article>
+        ))}
         {blogs.map((blog) => (
           <article class="post-card">
             <a href={`/blog/${blog.id}`}>
@@ -109,8 +147,9 @@ const formatDate = (date: string) =>
     width: 100%;
     height: auto;
     aspect-ratio: 16 / 9;
-    object-fit: cover;
-    background: #f0f0f0;
+    object-fit: contain;
+    object-position: center;
+    background: #f6f3ee;
   }
 
   .post-card-body {
