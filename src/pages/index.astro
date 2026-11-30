@@ -16,6 +16,25 @@ try {
 }
 
 const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
+
+type TextPart = { type: "text" | "link"; value: string };
+
+function linkify(text: string | undefined | null): TextPart[] {
+  if (!text) return [];
+  const re = /https?:\/\/[^\s<>"']+/g;
+  const parts: TextPart[] = [];
+  let last = 0;
+  for (const match of text.matchAll(re)) {
+    const raw = match[0];
+    const start = match.index ?? 0;
+    const url = raw.replace(/[.,;:!?)]+$/g, "").replace(/[。、）]+$/g, "");
+    if (start > last) parts.push({ type: "text", value: text.slice(last, start) });
+    parts.push({ type: "link", value: url });
+    last = start + url.length;
+  }
+  if (last < text.length) parts.push({ type: "text", value: text.slice(last) });
+  return parts;
+}
 ---
 
 <html lang="en">
@@ -219,6 +238,14 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
         white-space: pre-wrap;
         margin: 0;
       }
+      .work-text a {
+        color: inherit;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .work-text a:hover {
+        opacity: 0.7;
+      }
       .about-box {
         background: var(--card-bg);
         border: 1px solid var(--border);
@@ -396,14 +423,22 @@ const turnstileSiteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
                   {item.image_en && (
                     <img src={item.image_en.url} alt={`${item.title} English`} class="work-image" />
                   )}
-                  <p class="work-text">{item.text_en}</p>
+                  <p class="work-text">
+                    {linkify(item.text_en).map((part) =>
+                      part.type === "link" ? <a href={part.value}>{part.value}</a> : part.value
+                    )}
+                  </p>
                 </div>
                 <div>
                   <span class="lang-label">Japanese Localization / JA</span>
                   {item.image_ja && (
                     <img src={item.image_ja.url} alt={`${item.title} Japanese`} class="work-image" />
                   )}
-                  <p class="work-text">{item.text_ja}</p>
+                  <p class="work-text">
+                    {linkify(item.text_ja).map((part) =>
+                      part.type === "link" ? <a href={part.value}>{part.value}</a> : part.value
+                    )}
+                  </p>
                 </div>
               </div>
             </article>
